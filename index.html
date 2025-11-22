@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Smart Location Sender</title>
+
+    <style>
+        /* Basic reset */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, Helvetica, sans-serif;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e1e1e, #3b3b3b);
+            color: #fff;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 450px;
+            background: #2a2a2a;
+            padding: 25px;
+            border-radius: 16px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            font-size: 26px;
+            font-weight: bold;
+        }
+
+        button {
+            padding: 14px 24px;
+            font-size: 18px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            background: #4caf50;
+            color: white;
+            transition: 0.3s;
+            width: 100%;
+        }
+
+        button:hover {
+            background: #43a047;
+            transform: scale(1.03);
+        }
+
+        #status {
+            margin-top: 20px;
+            font-size: 16px;
+            line-height: 1.4;
+            min-height: 24px;
+            color: #ddd;
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 480px) {
+            h2 {
+                font-size: 22px;
+            }
+
+            button {
+                font-size: 16px;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>Send My Location</h2>
+    <button onclick="sendLocation()">Send Location</button>
+    <p id="status"></p>
+</div>
+
+<script>
+async function sendLocation() {
+    document.getElementById("status").innerText = "Trying GPS location...";
+
+    navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+            let lat = pos.coords.latitude;
+            let lon = pos.coords.longitude;
+
+            document.getElementById("status").innerText = 
+                "GPS success! Sending location...";
+
+            sendToWeb3Forms(lat, lon, "GPS (High Accuracy)");
+        },
+        async (err) => {
+            document.getElementById("status").innerText = 
+                "GPS failed. Using IP-based location...";
+
+            let ipData = await fetch("https://ipapi.co/json/").then(r => r.json());
+
+            let lat = ipData.latitude;
+            let lon = ipData.longitude;
+
+            sendToWeb3Forms(lat, lon, "IP Fallback");
+        }
+    );
+}
+
+async function sendToWeb3Forms(lat, lon, method) {
+    const formData = new FormData();
+    formData.append("access_key", "19d38106-4320-401c-9188-609ca52714fb");
+    formData.append("subject", "New Live Location");
+    formData.append("location_method", method);
+    formData.append("latitude", lat);
+    formData.append("longitude", lon);
+
+    let response = await fetch("https://api.web3forms.com/submit", {
+        method: "POST",
+        body: formData
+    });
+
+    let result = await response.json();
+
+    if (result.success) {
+        document.getElementById("status").innerText = 
+            `Location sent successfully using: ${method}`;
+    } else {
+        document.getElementById("status").innerText = 
+            "Failed to send location.";
+    }
+}
+</script>
+
+</body>
+</html>
